@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:geocoding/geocoding.dart'; // For converting city name to coordinates
 import 'package:geolocator/geolocator.dart'; // For getting GPS location
+import 'dart:async'; // For Timer for debouncing
 
 void main() {
   runApp(const WeatherApp());
@@ -22,7 +23,7 @@ class WeatherApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
         visualDensity: VisualDensity.adaptivePlatformDensity,
-        textTheme: GoogleFonts.interTextTheme(
+        textTheme: GoogleFonts.robotoTextTheme( // Using Roboto for materialistic feel
           Theme.of(context).textTheme,
         ),
       ),
@@ -93,6 +94,7 @@ class WeatherData {
 class WeatherService {
   static const String _apiKey = 'd3b3c4d539d9864ef7631d2df7afce96'; // REPLACE WITH YOUR ACTUAL API KEY
   static const String _baseUrl = 'https://api.openweathermap.org/data/2.5/weather';
+  static const String _geoApiBaseUrl = 'http://api.openweathermap.org/geo/1.0/direct';
 
   Future<WeatherData> fetchWeatherByCity(String city) async {
     try {
@@ -131,6 +133,34 @@ class WeatherService {
     }
     return null;
   }
+
+  Future<List<String>> searchCities(String query) async {
+    if (query.isEmpty) return [];
+    try {
+      final url = Uri.parse('$_geoApiBaseUrl?q=$query&limit=5&appid=$_apiKey'); // Limit to 5 results
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = json.decode(response.body);
+        return data.map((item) {
+          String city = item['name'];
+          if (item['state'] != null && item['state'].isNotEmpty) {
+            city += ', ${item['state']}';
+          }
+          if (item['country'] != null && item['country'].isNotEmpty) {
+            city += ', ${item['country']}';
+          }
+          return city;
+        }).toList();
+      } else {
+        print('Failed to search cities: ${response.statusCode} ${response.body}');
+        return [];
+      }
+    } catch (e) {
+      print('Error searching cities: $e');
+      return [];
+    }
+  }
 }
 
 class WeatherHomeScreen extends StatefulWidget {
@@ -160,6 +190,325 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
     'Cairo',
     'Rio de Janeiro',
     'Mumbai',
+    'Shanghai',
+    'Mexico City',
+    'Istanbul',
+    'Buenos Aires',
+    'Lagos',
+    'Karachi',
+    'Dhaka',
+    'Chongqing',
+    'Osaka',
+    'Manila',
+    'Los Angeles',
+    'Chicago',
+    'Toronto',
+    'Vancouver',
+    'Madrid',
+    'Barcelona',
+    'Amsterdam',
+    'Stockholm',
+    'Oslo',
+    'Copenhagen',
+    'Helsinki',
+    'Warsaw',
+    'Prague',
+    'Budapest',
+    'Vienna',
+    'Zurich',
+    'Geneva',
+    'Brussels',
+    'Dublin',
+    'Lisbon',
+    'Athens',
+    'Seoul',
+    'Bangkok',
+    'Ho Chi Minh City',
+    'Jakarta',
+    'Kuala Lumpur',
+    'Singapore',
+    'New Delhi',
+    'Bangalore',
+    'Chennai',
+    'Hyderabad',
+    'Kolkata',
+    'Lahore',
+    'Santiago',
+    'Lima',
+    'Bogota',
+    'Caracas',
+    'Santiago',
+    'Lima',
+    'Bogota',
+    'Caracas',
+    'Addis Ababa',
+    'Nairobi',
+    'Cape Town',
+    'Johannesburg',
+    'Alexandria',
+    'Casablanca',
+    'Algiers',
+    'Tunis',
+    'Accra',
+    'Kinshasa',
+    'Khartoum',
+    'Luanda',
+    'Dar es Salaam',
+    'Abidjan',
+    'Durban',
+    'Pretoria',
+    'Giza',
+    'Faisalabad',
+    'Ankara',
+    'Baghdad',
+    'Riyadh',
+    'Jeddah',
+    'Tehran',
+    'Mashhad',
+    'Isfahan',
+    'Shiraz',
+    'Damascus',
+    'Amman',
+    'Beirut',
+    'Jerusalem',
+    'Kuwait City',
+    'Doha',
+    'Abu Dhabi',
+    'Sharjah',
+    'Muscat',
+    'Baku',
+    'Tbilisi',
+    'Yerevan',
+    'Kyiv',
+    'Saint Petersburg',
+    'Novosibirsk',
+    'Yekaterinburg',
+    'Nizhny Novgorod',
+    'Kazan',
+    'Samara',
+    'Omsk',
+    'Chelyabinsk',
+    'Rostov-on-Don',
+    'Ufa',
+    'Perm',
+    'Volgograd',
+    'Krasnoyarsk',
+    'Voronezh',
+    'Saratov',
+    'Tolyatti',
+    'Izhevsk',
+    'Khabarovsk',
+    'Ulyanovsk',
+    'Vladivostok',
+    'Irkutsk',
+    'Barnaul',
+    'Tomsk',
+    'Kemerovo',
+    'Ryazan',
+    'Astrakhan',
+    'Penza',
+    'Lipetsk',
+    'Tula',
+    'Kirov',
+    'Cheboksary',
+    'Kaliningrad',
+    'Kursk',
+    'Stavropol',
+    'Ulan-Ude',
+    'Magnitogorsk',
+    'Sochi',
+    'Arkhangelsk',
+    'Murmansk',
+    'Vladikavkaz',
+    'Grozny',
+    'Makhachkala',
+    'Nazran',
+    'Elista',
+    'Cherkessk',
+    'Maykop',
+    'Nalchik',
+    'Gorno-Altaysk',
+    'Kyzyl',
+    'Abakan',
+    'Norilsk',
+    'Yakutsk',
+    'Magadan',
+    'Petropavlovsk-Kamchatsky',
+    'Yuzhno-Sakhalinsk',
+    'Anadyr',
+    'Birobidzhan',
+    'Blagoveshchensk',
+    'Chita',
+    'Komsomolsk-on-Amur',
+    'Nakhodka',
+    'Ussuriysk',
+    'Artem',
+    'Lesozavodsk',
+    'Spassk-Dalny',
+    'Bolshoy Kamen',
+    'Dalnegorsk',
+    'Partizansk',
+    'Fokino',
+    'Slavyanka',
+    'Zarubino',
+    'Vladivostok',
+    'Nakhodka',
+    'Ussuriysk',
+    'Artem',
+    'Lesozavodsk',
+    'Spassk-Dalny',
+    'Bolshoy Kamen',
+    'Dalnegorsk',
+    'Partizansk',
+    'Fokino',
+    'Slavyanka',
+    'Zarubino',
+    'Khabarovsk',
+    'Komsomolsk-on-Amur',
+    'Blagoveshchensk',
+    'Birobidzhan',
+    'Anadyr',
+    'Yuzhno-Sakhalinsk',
+    'Petropavlovsk-Kamchatsky',
+    'Magadan',
+    'Yakutsk',
+    'Norilsk',
+    'Abakan',
+    'Kyzyl',
+    'Gorno-Altaysk',
+    'Nalchik',
+    'Maykop',
+    'Cherkessk',
+    'Elista',
+    'Nazran',
+    'Makhachkala',
+    'Grozny',
+    'Vladikavkaz',
+    'Murmansk',
+    'Arkhangelsk',
+    'Sochi',
+    'Magnitogorsk',
+    'Ulan-Ude',
+    'Stavropol',
+    'Kursk',
+    'Kaliningrad',
+    'Cheboksary',
+    'Kirov',
+    'Tula',
+    'Lipetsk',
+    'Penza',
+    'Astrakhan',
+    'Ryazan',
+    'Kemerovo',
+    'Tomsk',
+    'Barnaul',
+    'Irkutsk',
+    'Vladivostok',
+    'Ulyanovsk',
+    'Khabarovsk',
+    'Izhevsk',
+    'Tolyatti',
+    'Saratov',
+    'Voronezh',
+    'Krasnoyarsk',
+    'Volgograd',
+    'Perm',
+    'Ufa',
+    'Rostov-on-Don',
+    'Chelyabinsk',
+    'Omsk',
+    'Samara',
+    'Kazan',
+    'Nizhny Novgorod',
+    'Yekaterinburg',
+    'Novosibirsk',
+    'Saint Petersburg',
+    'Kyiv',
+    'Yerevan',
+    'Tbilisi',
+    'Baku',
+    'Muscat',
+    'Sharjah',
+    'Abu Dhabi',
+    'Doha',
+    'Kuwait City',
+    'Jerusalem',
+    'Beirut',
+    'Amman',
+    'Damascus',
+    'Shiraz',
+    'Isfahan',
+    'Mashhad',
+    'Tehran',
+    'Jeddah',
+    'Riyadh',
+    'Baghdad',
+    'Ankara',
+    'Faisalabad',
+    'Giza',
+    'Pretoria',
+    'Durban',
+    'Abidjan',
+    'Dar es Salaam',
+    'Luanda',
+    'Khartoum',
+    'Kinshasa',
+    'Accra',
+    'Tunis',
+    'Algiers',
+    'Casablanca',
+    'Alexandria',
+    'Johannesburg',
+    'Cape Town',
+    'Nairobi',
+    'Addis Ababa',
+    'Caracas',
+    'Bogota',
+    'Lima',
+    'Santiago',
+    'Lahore',
+    'Kolkata',
+    'Hyderabad',
+    'Chennai',
+    'Bangalore',
+    'New Delhi',
+    'Singapore',
+    'Kuala Lumpur',
+    'Jakarta',
+    'Ho Chi Minh City',
+    'Bangkok',
+    'Seoul',
+    'Athens',
+    'Lisbon',
+    'Dublin',
+    'Brussels',
+    'Geneva',
+    'Zurich',
+    'Vienna',
+    'Budapest',
+    'Prague',
+    'Warsaw',
+    'Helsinki',
+    'Copenhagen',
+    'Oslo',
+    'Stockholm',
+    'Amsterdam',
+    'Barcelona',
+    'Madrid',
+    'Vancouver',
+    'Toronto',
+    'Chicago',
+    'Los Angeles',
+    'Manila',
+    'Osaka',
+    'Chongqing',
+    'Dhaka',
+    'Karachi',
+    'Lagos',
+    'Buenos Aires',
+    'Istanbul',
+    'Mexico City',
+    'Shanghai',
   ]..sort(); // Sort alphabetically
 
   @override
@@ -260,19 +609,39 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
     }
   }
 
-  // Helper to get background gradient based on weather
+  // Helper to get background gradient based on weather (Enhanced for Liquid Glass)
   LinearGradient _getBackgroundGradient(String description) {
     List<Color> colors;
     if (description.contains('clear')) {
-      colors = [const Color(0xFF4A148C), const Color(0xFF880E4F)]; // Dark purple/magenta
+      colors = [
+        const Color(0xFF8E24AA), // Deep Purple
+        const Color(0xFFD81B60), // Reddish Pink
+        const Color(0xFF2196F3), // Bright Blue
+      ];
     } else if (description.contains('cloud')) {
-      colors = [const Color(0xFF263238), const Color(0xFF455A64)]; // Dark grey/blue-grey
+      colors = [
+        const Color(0xFF263238), // Dark Blue Grey
+        const Color(0xFF455A64), // Medium Blue Grey
+        const Color(0xFF78909C), // Light Blue Grey
+      ];
     } else if (description.contains('rain') || description.contains('drizzle')) {
-      colors = [const Color(0xFF1A237E), const Color(0xFF283593)]; // Dark indigo/blue
+      colors = [
+        const Color(0xFF0D47A1), // Dark Blue
+        const Color(0xFF1976D2), // Medium Blue
+        const Color(0xFF42A5F5), // Light Blue
+      ];
     } else if (description.contains('snow')) {
-      colors = [const Color(0xFF1C2D4A), const Color(0xFF3B5B7D)]; // Dark blue/steel blue
+      colors = [
+        const Color(0xFF1A237E), // Deep Indigo
+        const Color(0xFF3F51B5), // Medium Indigo
+        const Color(0xFF9FA8DA), // Light Indigo
+      ];
     } else {
-      colors = [const Color(0xFF0D47A1), const Color(0xFF1976D2)]; // Default dark blue
+      colors = [
+        const Color(0xFF0D47A1), // Default Dark Blue
+        const Color(0xFF1976D2), // Default Medium Blue
+        const Color(0xFF42A5F5), // Default Light Blue
+      ];
     }
     return LinearGradient(
       begin: Alignment.topLeft,
@@ -305,7 +674,7 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
     return Colors.red.shade700.withOpacity(0.8);
   }
 
-  // Reusable Glassy Panel Widget
+  // Reusable Glassy Panel Widget (for rectangular panels)
   Widget _buildGlassPanel({
     required Widget child,
     double borderRadius = 20.0,
@@ -313,23 +682,29 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
     Color? backgroundColor,
     List<BoxShadow>? boxShadow,
     DecorationImage? backgroundImage,
-    GestureTapCallback? onTap, // Added onTap
+    GestureTapCallback? onTap,
   }) {
-    return GestureDetector( // Wrap with GestureDetector for onTap
+    return GestureDetector(
       onTap: onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8.0, sigmaY: 8.0), // Reduced blur for performance
+          filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0), // Increased blur for liquid glass
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 500),
             curve: Curves.easeInOut,
             padding: padding,
             decoration: BoxDecoration(
-              color: backgroundColor ?? Colors.white.withOpacity(0.15),
+              color: backgroundColor ?? Colors.white.withOpacity(0.08), // More transparent
               borderRadius: BorderRadius.circular(borderRadius),
-              border: Border.all(color: Colors.white.withOpacity(0.2), width: 0.8),
-              boxShadow: boxShadow,
+              border: Border.all(color: Colors.white.withOpacity(0.1), width: 0.5), // Fainter border
+              boxShadow: boxShadow ?? [ // Subtle shadow for depth
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
+                ),
+              ],
               image: backgroundImage,
             ),
             child: child,
@@ -339,90 +714,231 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
     );
   }
 
+  // New Reusable Circular Glassy Panel Widget
+  Widget _buildCircularGlassPanel({
+    required Widget child,
+    double size = 150.0, // Fixed size for circular panels
+    EdgeInsetsGeometry padding = const EdgeInsets.all(16.0),
+    Color? backgroundColor,
+    List<BoxShadow>? boxShadow,
+    DecorationImage? backgroundImage,
+    GestureTapCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: ClipOval( // Clip to oval for perfect circle
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0), // Increased blur for liquid glass
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.easeInOut,
+              padding: padding,
+              decoration: BoxDecoration(
+                color: backgroundColor ?? Colors.white.withOpacity(0.08), // More transparent
+                shape: BoxShape.circle, // Ensure circular shape
+                border: Border.all(color: Colors.white.withOpacity(0.1), width: 0.5), // Fainter border
+                boxShadow: boxShadow ?? [ // Subtle shadow for depth
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+                image: backgroundImage,
+              ),
+              child: Center(child: child), // Center content in circle
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
   // --- Location Selection Modal ---
   void _showLocationSelectionModal(BuildContext context) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent, // Make background transparent to show blur
+      isScrollControlled: true, // Allow modal to take full height if needed
       builder: (BuildContext context) {
-        return _buildGlassPanel(
-          borderRadius: 25.0,
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Select City',
-                style: GoogleFonts.roboto(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 20),
-              // Current GPS Location
-              if (_currentGpsCity != null)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        return StatefulBuilder( // Use StatefulBuilder to manage state within the modal
+          builder: (BuildContext context, StateSetter modalSetState) {
+            TextEditingController searchController = TextEditingController();
+            List<String> searchResults = [];
+            bool isSearching = false;
+            Timer? _debounce;
+
+            void _onSearchChanged(String query) {
+              if (_debounce?.isActive ?? false) _debounce!.cancel();
+              _debounce = Timer(const Duration(milliseconds: 500), () async {
+                if (query.isEmpty) {
+                  modalSetState(() {
+                    searchResults = [];
+                    isSearching = false;
+                  });
+                  return;
+                }
+                modalSetState(() {
+                  isSearching = true;
+                });
+                List<String> results = await _weatherService.searchCities(query);
+                modalSetState(() {
+                  searchResults = results;
+                  isSearching = false;
+                });
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom), // Adjust for keyboard
+              child: _buildGlassPanel(
+                borderRadius: 25.0,
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Your Current Location:',
-                      style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-                    ),
-                    const SizedBox(height: 8),
-                    _buildGlassPanel(
-                      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-                      backgroundColor: _currentDisplayedCity == _currentGpsCity ? Colors.blue.withOpacity(0.3) : Colors.white.withOpacity(0.1),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _fetchWeatherData(_currentGpsCity!);
-                      },
-                      child: Row(
-                        children: [
-                          FaIcon(FontAwesomeIcons.locationDot, color: Colors.white, size: 20),
-                          const SizedBox(width: 10),
-                          Text(
-                            _currentGpsCity!,
-                            style: GoogleFonts.roboto(fontSize: 18, color: Colors.white),
-                          ),
-                        ],
+                      'Select City',
+                      style: GoogleFonts.roboto(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 20),
-                  ],
-                ),
-              Text(
-                'Other Cities:',
-                style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-              ),
-              const SizedBox(height: 10),
-              // List of predefined cities
-              Expanded(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _predefinedCities.length,
-                  itemBuilder: (context, index) {
-                    final city = _predefinedCities[index];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 5.0),
-                      child: _buildGlassPanel(
-                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-                        backgroundColor: _currentDisplayedCity == city ? Colors.blue.withOpacity(0.3) : Colors.white.withOpacity(0.1),
-                        onTap: () {
-                          Navigator.pop(context); // Close the modal
-                          _fetchWeatherData(city);
-                        },
-                        child: Text(
-                          city,
-                          style: GoogleFonts.roboto(fontSize: 18, color: Colors.white),
+                    // Search Bar
+                    TextField(
+                      controller: searchController,
+                      onChanged: _onSearchChanged,
+                      style: GoogleFonts.roboto(color: Colors.white),
+                      decoration: InputDecoration(
+                        hintText: 'Search for a city...',
+                        hintStyle: GoogleFonts.roboto(color: Colors.white54),
+                        prefixIcon: const FaIcon(FontAwesomeIcons.magnifyingGlass, color: Colors.white70),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.1),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15.0),
+                          borderSide: BorderSide.none,
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    const SizedBox(height: 20),
+                    // Current GPS Location
+                    if (_currentGpsCity != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your Current Location:',
+                            style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                          ),
+                          const SizedBox(height: 8),
+                          _buildGlassPanel(
+                            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                            backgroundColor: _currentDisplayedCity == _currentGpsCity ? Colors.blue.withOpacity(0.3) : Colors.white.withOpacity(0.1),
+                            onTap: () {
+                              Navigator.pop(context);
+                              _fetchWeatherData(_currentGpsCity!);
+                            },
+                            child: Row(
+                              children: [
+                                FaIcon(FontAwesomeIcons.locationDot, color: Colors.white, size: 20),
+                                const SizedBox(width: 10),
+                                Text(
+                                  _currentGpsCity!,
+                                  style: GoogleFonts.roboto(fontSize: 18, color: Colors.white),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    // Display search results or predefined cities
+                    isSearching
+                        ? const Padding(
+                      padding: EdgeInsets.all(8.0),
+                      child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Colors.white)),
+                    )
+                        : (searchResults.isNotEmpty) // Only show search results if not empty
+                        ? Expanded(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: searchResults.length,
+                        itemBuilder: (context, index) {
+                          final city = searchResults[index];
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5.0),
+                            child: _buildGlassPanel(
+                              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                              backgroundColor: _currentDisplayedCity == city ? Colors.blue.withOpacity(0.3) : Colors.white.withOpacity(0.1),
+                              onTap: () {
+                                Navigator.pop(context); // Close the modal
+                                _fetchWeatherData(city);
+                              },
+                              child: Text(
+                                city,
+                                style: GoogleFonts.roboto(fontSize: 18, color: Colors.white),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                        : (searchController.text.isNotEmpty && searchResults.isEmpty) // Show "No cities found" if searched and no results
+                        ? Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Text(
+                        'No cities found.',
+                        style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                        : Column( // Fallback to predefined cities if no search query
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Other Cities:',
+                          style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox( // Constrain height for predefined cities list
+                          height: 200, // Adjust height as needed
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: _predefinedCities.length,
+                            itemBuilder: (context, index) {
+                              final city = _predefinedCities[index];
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 5.0),
+                                child: _buildGlassPanel(
+                                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                                  backgroundColor: _currentDisplayedCity == city ? Colors.blue.withOpacity(0.3) : Colors.white.withOpacity(0.1),
+                                  onTap: () {
+                                    Navigator.pop(context); // Close the modal
+                                    _fetchWeatherData(city);
+                                  },
+                                  child: Text(
+                                    city,
+                                    style: GoogleFonts.roboto(fontSize: 18, color: Colors.white),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
@@ -694,82 +1210,200 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
 
                   const SizedBox(height: 30),
 
-                  // 5. Individual Glassy Panels (Scrollable Section)
-                  Column(
-                    children: [
-                      // AQI Panel
-                      _buildGlassPanel(
-                        backgroundColor: _getAqiPanelColor(_weatherData!.aqi),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'AQI',
-                              style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${_weatherData!.aqi} - ${_getAqiDescription(_weatherData!.aqi)}',
-                              style: GoogleFonts.roboto(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Visibility Panel
-                      _buildGlassPanel(
-                        backgroundColor: _getVisibilityPanelColor(_weatherData!.visibility),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'VISIBILITY',
-                              style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              '${_weatherData!.visibility.toStringAsFixed(1)} km',
-                              style: GoogleFonts.roboto(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // UV Index Panel
-                      _buildGlassPanel(
-                        boxShadow: [
-                          BoxShadow(
-                            color: _getUvIndexGlowColor(_weatherData!.uvIndex),
-                            blurRadius: 20.0,
-                            spreadRadius: 5.0,
-                          ),
-                        ],
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'UV INDEX',
-                              style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
+                  // 5. Individual Glassy Panels (2x2 Grid)
+                  GridView.builder(
+                    shrinkWrap: true, // Important for nested scroll views
+                    physics: const NeverScrollableScrollPhysics(), // Disable grid scrolling
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 20.0, // Spacing between columns
+                      mainAxisSpacing: 20.0, // Spacing between rows
+                      childAspectRatio: 1.0, // Make items square for circular panels
+                    ),
+                    itemCount: 4,
+                    itemBuilder: (context, index) {
+                      switch (index) {
+                        case 0: // AQI
+                          return _buildCircularGlassPanel(
+                            backgroundColor: _getAqiPanelColor(_weatherData!.aqi),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                FaIcon(FontAwesomeIcons.sun, color: Colors.white, size: 30),
-                                const SizedBox(width: 10),
                                 Text(
-                                  '${_weatherData!.uvIndex} - ${_getUvDescription(_weatherData!.uvIndex)}',
+                                  'AQI',
+                                  style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${_weatherData!.aqi}',
                                   style: GoogleFonts.roboto(
-                                    fontSize: 32,
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  _getAqiDescription(_weatherData!.aqi),
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.roboto(fontSize: 14, color: Colors.white70),
+                                ),
+                              ],
+                            ),
+                          );
+                        case 1: // UV Index
+                          return _buildCircularGlassPanel(
+                            boxShadow: [
+                              BoxShadow(
+                                color: _getUvIndexGlowColor(_weatherData!.uvIndex),
+                                blurRadius: 20.0,
+                                spreadRadius: 5.0,
+                              ),
+                            ],
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'UV INDEX',
+                                  style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                                ),
+                                const SizedBox(height: 5),
+                                FaIcon(FontAwesomeIcons.sun, color: Colors.white, size: 30),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${_weatherData!.uvIndex}',
+                                  style: GoogleFonts.roboto(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  _getUvDescription(_weatherData!.uvIndex),
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.roboto(fontSize: 14, color: Colors.white70),
+                                ),
+                              ],
+                            ),
+                          );
+                        case 2: // Visibility
+                          return _buildCircularGlassPanel(
+                            backgroundColor: _getVisibilityPanelColor(_weatherData!.visibility),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'VISIBILITY',
+                                  style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${_weatherData!.visibility.toStringAsFixed(1)}',
+                                  style: GoogleFonts.roboto(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  'km',
+                                  style: GoogleFonts.roboto(fontSize: 14, color: Colors.white70),
+                                ),
+                              ],
+                            ),
+                          );
+                        case 3: // Humidity
+                          return _buildCircularGlassPanel(
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'HUMIDITY',
+                                      style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    FaIcon(FontAwesomeIcons.droplet, color: Colors.white, size: 30),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      '${_weatherData!.humidity}%',
+                                      style: GoogleFonts.roboto(
+                                        fontSize: 36,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                // Simple condensation effect (more drops with higher humidity)
+                                Positioned.fill(
+                                  child: Opacity(
+                                    opacity: _weatherData!.humidity / 100 * 0.6, // Max opacity 60%
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              Colors.white.withOpacity(0.0),
+                                              Colors.white.withOpacity(0.1 * (_weatherData!.humidity / 100)),
+                                              Colors.white.withOpacity(0.2 * (_weatherData!.humidity / 100)),
+                                            ],
+                                            stops: const [0.0, 0.5, 1.0],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        default:
+                          return Container(); // Should not happen
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 40),
+
+                  // Sunrise and Sunset Panel (remains as a rectangular panel)
+                  _buildGlassPanel(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SUNRISE & SUNSET',
+                          style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            Column(
+                              children: [
+                                const FaIcon(FontAwesomeIcons.sun, color: Colors.white, size: 28),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${_weatherData!.sunrise.hour.toString().padLeft(2, '0')}:${_weatherData!.sunrise.minute.toString().padLeft(2, '0')} AM',
+                                  style: GoogleFonts.roboto(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Column(
+                              children: [
+                                const FaIcon(FontAwesomeIcons.moon, color: Colors.white, size: 28),
+                                const SizedBox(height: 5),
+                                Text(
+                                  '${_weatherData!.sunset.hour.toString().padLeft(2, '0')}:${_weatherData!.sunset.minute.toString().padLeft(2, '0')} PM',
+                                  style: GoogleFonts.roboto(
+                                    fontSize: 24,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white,
                                   ),
@@ -778,123 +1412,18 @@ class _WeatherHomeScreenState extends State<WeatherHomeScreen> {
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Humidity Panel
-                      _buildGlassPanel(
-                        child: Stack(
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'HUMIDITY',
-                                  style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    FaIcon(FontAwesomeIcons.droplet, color: Colors.white, size: 30),
-                                    const SizedBox(width: 10),
-                                    Text(
-                                      '${_weatherData!.humidity}%',
-                                      style: GoogleFonts.roboto(
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            // Simple condensation effect (more drops with higher humidity)
-                            Positioned.fill(
-                              child: Opacity(
-                                opacity: _weatherData!.humidity / 100 * 0.6, // Max opacity 60%
-                                child: IgnorePointer(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(20.0),
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          Colors.white.withOpacity(0.0),
-                                          Colors.white.withOpacity(0.1 * (_weatherData!.humidity / 100)),
-                                          Colors.white.withOpacity(0.2 * (_weatherData!.humidity / 100)),
-                                        ],
-                                        stops: const [0.0, 0.5, 1.0],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 15),
+                        // Horizon Line Graph (Simplified)
+                        SizedBox(
+                          height: 80,
+                          child: CustomPaint(
+                            painter: HorizonGraphPainter(),
+                            child: Container(),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      // Sunrise and Sunset Panel
-                      _buildGlassPanel(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'SUNRISE & SUNSET',
-                              style: GoogleFonts.roboto(fontSize: 16, color: Colors.white70),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                Column(
-                                  children: [
-                                    const FaIcon(FontAwesomeIcons.sun, color: Colors.white, size: 28),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      '${_weatherData!.sunrise.hour.toString().padLeft(2, '0')}:${_weatherData!.sunrise.minute.toString().padLeft(2, '0')} AM',
-                                      style: GoogleFonts.roboto(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Column(
-                                  children: [
-                                    const FaIcon(FontAwesomeIcons.moon, color: Colors.white, size: 28),
-                                    const SizedBox(height: 5),
-                                    Text(
-                                      '${_weatherData!.sunset.hour.toString().padLeft(2, '0')}:${_weatherData!.sunset.minute.toString().padLeft(2, '0')} PM',
-                                      style: GoogleFonts.roboto(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 15),
-                            // Horizon Line Graph (Simplified)
-                            SizedBox(
-                              height: 80,
-                              child: CustomPaint(
-                                painter: HorizonGraphPainter(),
-                                child: Container(),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 40),
                 ],
               ),
             ),
